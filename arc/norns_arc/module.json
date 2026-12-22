@@ -1,0 +1,6 @@
+{
+  "name": "Norns Arc",
+  "namespace": "NornsArc",
+  "author": "norns-patternflow",
+  "knobs": ["Ring 2", "Ring 1", "Ring 4", "Ring 3"]
+}

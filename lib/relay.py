@@ -12,6 +12,7 @@ import os
 import signal
 import socket
 import struct
+import sys
 import termios
 import threading
 import time
@@ -20,18 +21,19 @@ import urllib.request
 NORNS = ("127.0.0.1", 10111)
 WS_PORT = 81
 API = "http://%s/api/audio"
-MAX_UNSENT = 150  # bytes, about four frames: drop rather than fall behind
+MAX_UNSENT = 200  # bytes, about four frames: drop rather than fall behind
 
 
 def stop_older_copies():
+    own = os.fsencode(sys.argv[0])
     for pid in filter(str.isdigit, os.listdir("/proc")):
         if int(pid) == os.getpid():
             continue
         try:
             with open("/proc/%s/cmdline" % pid, "rb") as f:
                 argv = f.read().split(b"\0")
-            path = argv[1].lower() if len(argv) > 1 else b""
-            if path.endswith(b"/lib/relay.py") and b"patternflow" in path:
+            path = argv[1] if len(argv) > 1 else b""
+            if path == own or path.endswith(b"patternflow/lib/relay.py"):
                 os.kill(int(pid), signal.SIGTERM)
         except OSError:
             pass

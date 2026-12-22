@@ -9,6 +9,9 @@
 -- SYSTEM > MODS > (this folder's name)
 --   E2 select   E3 change   K3 open / act   K2 back
 --
+-- With the "Norns Arc" pattern loaded, Patternflow becomes a monome arc
+-- instead: scripts that support one can use its knobs and draw its rings.
+--
 -- Following needs Patternflow's Audio edition with AUD switched on.
 -- lib/relay.py does the networking norns can't do from Lua.
 -- Its log is /tmp/patternflow-relay.log
@@ -29,7 +32,11 @@ local SAVE_FILE = SAVE_DIR .. "mod.data"
 local NUMBER, OPTION, CONTROL, TAPER = 1, 2, 3, 5
 local TURNABLE = {[NUMBER] = true, [OPTION] = true, [CONTROL] = true, [TAPER] = true}
 
-local cfg = {ip = "", speed = 2, maps = {}}
+local ARC_PATTERN = "Norns Arc"
+local ARC_RATE = 40     -- ring updates per second
+local ARC_ID = 9000     -- any id a real monome device won't get
+
+local cfg = {ip = "", speed = 2, arc_step = 20, maps = {}}
 local last_seen = nil
 local visuals, visuals_at = 0, nil
 local pattern = "-"
@@ -47,6 +54,7 @@ local function load()
   if type(t) ~= "table" then return end
   cfg.ip = t.ip or cfg.ip
   cfg.speed = t.speed or cfg.speed
+  cfg.arc_step = t.arc_step or cfg.arc_step
   cfg.maps = t.maps or cfg.maps
 end
 
@@ -215,9 +223,141 @@ local function start_relay()
     function() end)
 end
 
+---------------------------------------------------------------- arc
+
+-- Rings run in reading order: top left, top right, bottom left, bottom
+-- right. Patternflow's knob 1 is the top right one.
+local SWAP = {2, 1, 4, 3} -- ring of a knob, and knob of a ring
+
+local function dark()
+  local t = {}
+  for i = 1, 256 do t[i] = 0 end
+  return t
+end
+
+local A = {
+  device = nil,
+  draft = dark(),      -- what the script has drawn
+  lit = dark(),        -- what it has shown, by calling refresh
+  turn = {0, 0, 0, 0}, -- movement still to pass on
+  sent = {}, again = {}, at = 0, dirty_at = 0,
+}
+
+local function arc_on() return pattern == ARC_PATTERN end
+
+local function set_light(i, val, rel)
+  local v = rel and A.draft[i] + val or val
+  A.draft[i] = util.clamp(math.floor(v), 0, 15)
+end
+
+-- a norns arc device whose lights go to Patternflow
+local function add_arc()
+  if A.device then return end
+  _norns.arc.add(ARC_ID, "arc", "patternflow", nil)
+  local d = arc.devices[ARC_ID]
+  d.led = function(_, ring, x, val, rel)
+    if ring < 1 or ring > 4 then return end
+    set_light((ring - 1) * 64 + (math.floor(x) - 1) % 64 + 1, val, rel)
+  end
+  d.all = function(_, val, rel)
+    for i = 1, 256 do set_light(i, val, rel) end
+  end
+  d.refresh = function()
+    for i = 1, 256 do A.lit[i] = A.draft[i] end
+  end
+  d.intensity = function() end
+  A.device = d
+end
+
+-- is the running script listening to our arc?
+local function arc_used()
+  local d = A.device
+  if d == nil then return false end
+  return d.delta ~= nil or (d.port ~= nil and arc.vports[d.port].delta ~= nil)
+end
+
+-- for scripts without arc support: each ring shows the parameter its
+-- knob plays, as a dial from seven o'clock round to five
+local function param_rings()
+  local lights = dark()
+  for ring = 1, 4 do
+    local p = find_param(knob(SWAP[ring]).play)
+    if p then
+      local v = util.clamp(read_param(p), 0, 1) * 48
+      for i = 0, 48 do
+        local level = i <= v and 15 or 2
+        lights[(ring - 1) * 64 + (40 + i) % 64 + 1] = level
+      end
+    end
+  end
+  return lights
+end
+
+-- Each packet lights four neighbouring lights; norns_arc/pattern.cpp has
+-- the format. Four packets fit in a message. Changed lights go first,
+-- twice, and spare room repeats the rest in case any were lost.
+local function packet(group, value)
+  local bits = group << 17 | value << 1
+  local ones, b = 0, bits
+  while b > 0 do
+    ones = ones + (b & 1)
+    b = b >> 1
+  end
+  if ones % 2 == 0 then bits = bits | 1 end
+  return string.format("%.8f", (bits + 0.5) / 8388608)
+end
+
+local function arc_message(lights)
+  local value = {}
+  for g = 0, 63 do
+    local v = 0
+    for i = 1, 4 do v = v << 4 | lights[g * 4 + i] end
+    value[g] = v
+    if A.sent[g] ~= v then
+      A.sent[g] = v
+      A.again[g] = 2
+    end
+  end
+  local out, used = {}, {}
+  for turn = 2, 1, -1 do -- unsent changes, then second copies
+    local from = A.dirty_at
+    for i = 0, 63 do
+      if #out == 4 then break end
+      local g = (from + i) % 64
+      if A.again[g] == turn and not used[g] then
+        A.again[g] = turn - 1
+        used[g] = true
+        out[#out + 1] = packet(g, value[g])
+        A.dirty_at = (g + 1) % 64
+      end
+    end
+  end
+  while #out < 4 do
+    if not used[A.at] then out[#out + 1] = packet(A.at, value[A.at]) end
+    A.at = (A.at + 1) % 64
+  end
+  return "a=" .. table.concat(out, ",")
+end
+
+local function update_arc()
+  for ring = 1, 4 do
+    local left = A.turn[ring]
+    if left ~= 0 then
+      -- spread each click over a few steps, so it moves like an arc
+      local d = left > 0 and math.ceil(left / 2) or math.floor(left / 2)
+      A.turn[ring] = left - d
+      _norns.arc.delta(ARC_ID, ring, d)
+    end
+  end
+  if cfg.ip == "" then return end
+  local lights = arc_used() and A.lit or param_rings()
+  osc.send({"127.0.0.1", RELAY_PORT}, "/lanes", {cfg.ip, arc_message(lights)})
+end
+
 local position = {} -- where each following knob is now, 0..1
 
 local function update_visuals()
+  if arc_on() then return end
   local any = false
   local out = {}
   for n = 1, 4 do
@@ -260,7 +400,9 @@ local function handle(path, args)
   end
   last_seen = util.time()
   local n = tonumber(path:match("^/patternflow/knob/([1-4])/delta$"))
-  if n then
+  if n and arc_on() and arc_used() then
+    A.turn[SWAP[n]] = A.turn[SWAP[n]] + args[1] * cfg.arc_step
+  elseif n then
     local param = find_param(knob(n).play)
     if param then
       local d = args[1]
@@ -269,6 +411,11 @@ local function handle(path, args)
     end
   elseif path == "/patternflow/pattern/name" then
     pattern = args[1]
+    A.turn = {0, 0, 0, 0}
+    if arc_on() then add_arc() end
+  elseif arc_on() and A.device then
+    local b = tonumber(path:match("^/patternflow/button/([1-4])/held$"))
+    if b then _norns.arc.key(ARC_ID, SWAP[b], args[1]) end
   end
   if not path:match("/clicks$") then refresh_menu() end
 end
@@ -307,6 +454,7 @@ mod.hook.register("script_post_init", "patternflow", function()
   if own_script() then return end
   reset_heard()
   position = {}
+  A.turn = {0, 0, 0, 0}
   -- norns cancels these when the script is cleared
   clock.run(function()
     while true do
@@ -328,9 +476,26 @@ mod.hook.register("script_post_init", "patternflow", function()
   end)
 end)
 
+mod.hook.register("script_post_init", "patternflow arc", function()
+  if own_script() then return end
+  clock.run(function()
+    local tick = 0
+    while true do
+      if arc_on() then
+        local ok, err = pcall(update_arc)
+        if not ok and tick % (ARC_RATE * 10) == 0 then
+          print("patternflow arc: " .. tostring(err))
+        end
+        tick = tick + 1
+      end
+      clock.sleep(1 / ARC_RATE)
+    end
+  end)
+end)
+
 ---------------------------------------------------------------- menu
 
-local MAIN = 8 -- status, visuals, ip, knobs 1-4, speed
+local MAIN = 10 -- status, visuals, ip, knobs 1-4, speed, arc, arc speed
 local SUB = 5  -- plays, follows, low, high, smooth
 local FIRST_KNOB = 3
 
@@ -352,10 +517,10 @@ local function follows_any()
 end
 
 local function visuals_text()
-  if not follows_any() then return "nothing followed" end
+  if not arc_on() and not follows_any() then return "nothing followed" end
   if norns.state.script == "" then return "no script" end
   if visuals_at == nil or util.time() - visuals_at > 3 then return "waiting" end
-  return ({[0] = "no connection", "following", "turn AUD on"})[visuals]
+  return ({[0] = "no connection", arc_on() and "arc" or "following", "turn AUD on"})[visuals]
 end
 
 local function main_row(i)
@@ -368,6 +533,11 @@ local function main_row(i)
     return "ip", cfg.ip == "" and "not set" or cfg.ip
   elseif i == 8 then
     return "speed", "x" .. cfg.speed
+  elseif i == 9 then
+    if not arc_on() then return "arc", "load " .. ARC_PATTERN end
+    return "arc", arc_used() and "played by script" or "showing params"
+  elseif i == 10 then
+    return "arc speed", tostring(cfg.arc_step)
   end
   local k = knob(i - FIRST_KNOB)
   return "knob " .. (i - FIRST_KNOB) .. " >",
@@ -445,7 +615,7 @@ function m.key(n, z)
         _menu.redraw()
       end, cfg.ip, "PATTERNFLOW IP")
       return
-    elseif m.row < MAIN then
+    elseif m.row <= FIRST_KNOB + 4 then
       m.open, m.sub = m.row - FIRST_KNOB, 1
     end
   end
@@ -468,8 +638,10 @@ function m.enc(n, d)
     end
   elseif n == 2 then
     m.row = util.clamp(m.row + d, 1, MAIN)
-  elseif m.row == MAIN then
+  elseif m.row == 8 then
     cfg.speed = util.clamp(cfg.speed + d, 1, 10)
+  elseif m.row == 10 then
+    cfg.arc_step = util.clamp(cfg.arc_step + d, 1, 64)
   end
   mod.menu.redraw()
 end
