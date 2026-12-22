@@ -1,0 +1,190 @@
+# Patternflow for norns
+
+A [norns](https://monome.org/docs/norns/) mod that connects a [Patternflow](https://github.com/engmung/Patternflow) LED synthesizer to whatever script you're running, over Wi-Fi.
+
+Each of Patternflow's four knobs can do either or both of these:
+
+- **Play** a parameter of the norns script when you turn it.
+- **Follow** something in the music, such as notes, loudness, the beat or a filter cutoff, so the visuals move with what you're playing.
+
+Your hand always wins. Turn a knob and it stops following for five seconds, then the music takes over again. Settings are saved separately for each script.
+
+> **Photosensitivity warning:** Patternflow shows rapidly changing light, and following notes or beats can make it flash in time with the music. This may trigger seizures in people with photosensitive epilepsy.
+
+## What you need
+
+- A norns with Python 3. To check, run `python3 --version` over SSH.
+- A Patternflow running the **Audio edition** firmware, from [patternflow.work/editions](https://patternflow.work/editions). The default edition doesn't include OSC or audio-react, and this mod uses both.
+- Both on the same local network. Patternflow only supports 2.4 GHz Wi-Fi.
+
+You don't need a microphone on the Patternflow.
+
+## Install
+
+### 1. Prepare the Patternflow
+
+1. Hold knob 2 for about a second to open the NETWORK screen.
+2. Write down the IP address.
+3. Make sure **OSC** and **AUD** are both on. Knob 2 switches OSC and knob 3 switches AUD.
+4. Hold knob 2 again to leave.
+
+AUD has to be on even without a microphone, because it also controls whether Patternflow accepts knob positions over the network.
+
+### 2. Put the mod on norns
+
+In [maiden](https://monome.org/docs/norns/maiden/), type this into the matron REPL, using this repository's address:
+
+```
+;install https://github.com/YOUR-NAME/YOUR-REPO
+```
+
+Or clone it over SSH:
+
+```
+ssh we@norns.local
+cd ~/dust/code
+git clone https://github.com/YOUR-NAME/YOUR-REPO
+```
+
+Keep "patternflow" somewhere in the folder name. The mod uses it to find and replace old copies of its background helper.
+
+### 3. Switch it on
+
+1. On norns, go to **SYSTEM > MODS**.
+2. Highlight the mod with E2 and turn E3 right. A `+` appears beside it.
+3. Choose **SYSTEM > RESTART**.
+4. Return to **SYSTEM > MODS**. A dot to the left of the name means the mod is loaded.
+
+### 4. Connect
+
+1. Highlight the mod and press K3 to open it.
+2. Highlight **ip**, press K3 and enter the Patternflow's IP address.
+3. Highlight **status** and press K3. It should change to **connected**.
+
+## Quick start
+
+This uses `awake`, but any script that makes sound will do.
+
+1. Load the script **first**, because settings belong to the script that's running.
+2. Open **SYSTEM > MODS** and then the mod.
+3. Highlight **knob 1** and press K3.
+4. Highlight **follows**, press K3, pick **note hit** and press K3 again.
+
+The pattern should now flick on every note, and the **visuals** row should say **following**.
+
+Then set **plays** to the script's cutoff, and turn the knob on the Patternflow to play it by hand.
+
+A good starting point for all four knobs:
+
+| Knob | Follows |
+| --- | --- |
+| 1 | cutoff |
+| 2 | note pitch |
+| 3 | note hit |
+| 4 | bar sweep |
+
+Every pattern uses its knobs differently. If one looks dull, try another pattern or swap the knobs round.
+
+## Guide
+
+### Controls
+
+| Control | Main page | Knob page | Picking from a list |
+| --- | --- | --- | --- |
+| E2 | select a row | select a row | move by 1 |
+| E3 | change speed | change low, high or smooth | move by 10 |
+| K3 | open or act | open the list | choose |
+| K2 | leave | back | cancel |
+
+### Main page
+
+| Row | What it does |
+| --- | --- |
+| status | Whether Patternflow is answering. K3 reconnects. |
+| visuals | Whether the music is reaching Patternflow. K3 reconnects. |
+| ip | Patternflow's address |
+| knob 1–4 | What each knob plays / follows. K3 opens it. |
+| speed | How far each click moves continuous parameters such as cutoff, from x1 to x10 |
+
+### Knob page
+
+| Row | What it does |
+| --- | --- |
+| plays | The norns parameter you control by turning this knob |
+| follows | What moves this knob for you |
+| low, high | How far following can move the knob. Set low above high to reverse it. |
+| smooth | 0 is instant. Higher values glide, rising faster than they fall. |
+
+The bar at the top shows the knob's position live.
+
+### What a knob can follow
+
+| Source | Movement |
+| --- | --- |
+| level out | Loudness of norns' output |
+| level in | Loudness of whatever is plugged into norns' inputs |
+| note pitch | Higher notes push the knob further |
+| note hit | A flick on every note |
+| beat | A pulse on every beat of the norns clock |
+| bar sweep | A slow rise and fall over four beats |
+| tempo | The tempo itself, from 60 to 180 bpm. Still unless the tempo changes. |
+| any parameter | Any number, option or control in the script's PARAMETERS menu |
+
+Level and pitch adjust to the range they've covered recently, so quiet music and narrow melodies still move the visuals.
+
+**Using other instruments:** plug audio into norns and follow **level in**, or send it MIDI and follow **note pitch** and **note hit**. MIDI channel 10 counts as drums, so it triggers hits but not pitch.
+
+### The example script
+
+`patternflow.lua` is a small standalone synth that shows how to use Patternflow's OSC messages in a script of your own. Set your Patternflow's IP address at the top of the file before running it. The mod needs to be switched on too, but its knob settings don't apply while this script is running.
+
+## Limits
+
+- Patternflow receives four knob positions, not sound or pictures. The loaded pattern decides what they look like.
+- Notes are picked up from MIDI and from engines that use common command names such as `hz` and `noteOn`. Scripts that only play samples may not report any notes, so follow a level or the beat instead.
+- Knobs can only play what a script puts in its PARAMETERS menu.
+- Patternflow only sends its knob turns to the last device that contacted it, so Ableton or TouchDesigner can take over the connection.
+
+## Troubleshooting
+
+| What you see | What to try |
+| --- | --- |
+| status: **no signal** | Check the IP address on the Patternflow, as routers can change it. Reserving an address in your router's settings prevents that. Check that OSC is on. |
+| visuals: **turn AUD on** | Switch AUD on, on the Patternflow's NETWORK screen. |
+| visuals: **no connection** | Check that the Patternflow is running the Audio edition. |
+| visuals: **waiting** | Press K3 on the row, then check the log below. |
+| visuals: **nothing followed** | Set **follows** on at least one knob. |
+| **following**, but nothing moves | Try another pattern, or widen low and high. |
+| A row says **missing** | The script no longer has that parameter. Pick another. |
+
+The background helper's log is on norns:
+
+```
+cat /tmp/patternflow-relay.log
+```
+
+It should include `relay running`, and `streaming to` followed by your Patternflow's address once a knob is following something.
+
+## How it works
+
+`lib/mod.lua` runs inside norns. It listens to levels, notes, the clock and parameters, and works out where each knob should be 25 times a second.
+
+`lib/relay.py` is a small background program that uses only Python's standard library. It's there because Patternflow sends OSC to a different port from the one norns listens on, and because norns scripts can't open WebSockets.
+
+| Port | Direction | Used for |
+| --- | --- | --- |
+| UDP 9001 | norns → Patternflow | OSC connection |
+| UDP 9000 | Patternflow → norns | OSC knob turns, passed on to norns' port 10111 |
+| TCP 81 | norns → Patternflow | Knob positions, over WebSocket |
+| TCP 80 | norns → Patternflow | Checking whether AUD is on |
+| UDP 9002 | inside norns only | Knob positions from the mod to the relay |
+
+## Uninstall
+
+1. In **SYSTEM > MODS**, highlight the mod and turn E3 left.
+2. Choose **SYSTEM > RESTART**.
+3. Delete the mod's folder from `dust/code`, and `dust/data/patternflow` to remove your settings.
+
+## Credits
+
+Patternflow is an open-source project by [engmung](https://github.com/engmung/Patternflow). norns is made by [monome](https://monome.org). This is an independent add-on.
