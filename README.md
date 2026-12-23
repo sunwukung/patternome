@@ -6,14 +6,12 @@ A norns mod that connects a Patternflow LED synthesizer to whatever script you'r
 
 > Photosensitivity warning: Patternflow shows rapidly changing light, and following notes or beats can make it flash in time with the music. This may trigger seizures in people with photosensitive epilepsy.
 
-Each of Patternflow's four knobs can do either or both of these:
+It has two modes, and you switch between them from the mod's menu:
 
-- Play a parameter of the norns script when you turn it.
-- Follow something in the music, such as notes, loudness, the beat or a filter cutoff, so the visuals move with what you're playing.
+- **Visuals:** the pattern moves with your music. Each of the four knobs can follow something, such as notes, loudness, the beat or a filter cutoff. It can also play a parameter of the script when you turn it.
+- **Arc:** Patternflow becomes a four-ring, arc-style controller for norns scripts that support one. See [Arc mode](#arc-mode).
 
-It can also turn Patternflow into a four-ring, arc-style controller for norns scripts that support one. See [Arc mode](#arc-mode).
-
-Turn a knob and it stops following for five seconds, then the music takes over again. Settings are saved separately for each script.
+In visuals mode, turn a knob and it stops following for five seconds, then the music takes over again. Settings are saved separately for each script.
 
 ## What you need
 
@@ -28,11 +26,8 @@ You don't need a microphone on the Patternflow to use this mod.
 ### Prepare the Patternflow
 
 - Hold knob 2 for about a second to open the NETWORK screen.
-- Write down the IP address.
-- Make sure OSC and AUD are both on. Knob 2 switches OSC and knob 3 switches AUD.
+- Make sure OSC is on. Turn knob 2 to switch it.
 - Hold knob 2 again to leave.
-
-AUD has to be on even without a microphone, because it also controls whether Patternflow accepts knob positions over the network.
 
 ### Install the mod on norns
 
@@ -59,28 +54,33 @@ git clone https://github.com/YOUR-NAME/patternome
 
 - Load any script. The mod only looks for Patternflow while one is running.
 - In SYSTEM > MODS, highlight the mod and press K3 to open it.
-- Highlight ip, press K3 and enter the Patternflow's IP address.
-- Highlight status and press K3. It should change to connected.
+- The first time, `status` says `searching...` while it looks for your Patternflow, then `following` or `connected`. If it says anything else, highlight `status` and press K3.
+- If `status` says `AUD is off, K3`, press K3 to switch it on.
+
+> If the search doesn't find it, highlight `ip`, press K3 and type the address shown on the Patternflow's NETWORK screen.
+
+AUD has to be on even without a microphone, because it also controls whether Patternflow accepts knob positions over the network.
 
 ## Quick start
 
 > This example uses the Norn [awake](https://norns.community/awake/) script, but any script that makes sound will do.
 
 - Load the script first, because settings belong to the script that's running.
-- Open SYSTEM > MODS and then the mod.
-- Highlight knob 1 and press K3.
-- Highlight follows, press K3, pick note hit and press K3 again.
+- Choose any pattern on the Patternflow and play something. The pattern should start to move.
+- Open SYSTEM > MODS and then the mod. `status` should say `following`.
+- Highlight `knob 1` and press K3.
+- Highlight `plays`, press K3, pick `cutoff` and press K3 again.
 
-The pattern should now flick on every note, and the visuals row should say `following`.
+Now turn knob 1 on the Patternflow to play the cutoff by hand.
 
-Then set `plays` to the script's `cutoff`, and turn the knob on the Patternflow to play it by hand.
+In a script you haven't set up yet, the knobs follow:
 
-A good starting point for all four knobs:
+1. `note pitch`
+2. `level out`
+3. `bar sweep`
+4. nothing
 
-1. cutoff
-2. note pitch
-3. note hit
-4. bar sweep
+For something livelier, set a knob to follow `note hit`, which flicks on every note. It isn't on to begin with because it can make the pattern flash.
 
 Every pattern uses its knobs differently. If one looks dull, try another pattern or swap the knobs round.
 
@@ -91,32 +91,46 @@ Every pattern uses its knobs differently. If one looks dull, try another pattern
 | Control | Main page | Knob page | Picking from a list |
 | --- | --- | --- | --- |
 | E2 | select a row | select a row | move by 1 |
-| E3 | change `speed` | change `low`, `high` or `smooth` | move by 10 |
+| E3 | change `speed` or `arc speed` | change `amount` or `smooth` | move by 10 |
 | K3 | open or act | open the list | choose |
 | K2 | leave | back | cancel |
 
 ### Main page
 
-| Row | What it does |
+Only the rows for the current mode are shown.
+
+| Row | Mode | What it does |
+| --- | --- | --- |
+| `status` | both | What's happening, and what to do next. K3 does it. |
+| `mode` | both | `visuals` or `arc`. K3 switches, and changes the pattern to match. |
+| `knob 1`–`4` | both | What each knob plays / follows. K3 opens it. Hidden in arc mode while the script is using the arc. |
+| `speed` | both | How far each click moves continuous parameters such as cutoff, from x1 to x10. Hidden along with the knobs. |
+| `arc speed` | arc | How far each click turns an arc ring, from 1 to 64. 43 matches a real turn. |
+| `ip` | both | Patternflow's address. K3 types it by hand. |
+
+### Status messages
+
+| `status` | What it means |
 | --- | --- |
-| `status` | Whether Patternflow is answering. K3 reconnects. |
-| `visuals` | Whether the music is reaching Patternflow. K3 reconnects. |
-| `ip` | Patternflow's address |
-| `knob 1`–`4` | What each knob plays / follows. K3 opens it. |
-| `speed` | How far each click moves continuous parameters such as cutoff, from x1 to x10 |
-| `arc` | What Arc mode is doing. This row is only a status: you choose the pattern on the Patternflow. |
-| `arc speed` | How far each click turns an arc ring, from 1 to 64. 43 matches a real turn. |
+| `following` | Visuals mode: the music is moving at least one knob |
+| `connected` | Visuals mode: connected, but no knob is following anything |
+| `played by script` | Arc mode: the script is using the arc |
+| `showing params` | Arc mode: the script doesn't use an arc, so the rings show what each knob plays |
+| `searching...`, `switching...`, `AUD on...` | Busy. Wait a few seconds. |
+| `no script` | Load a script first |
+
+For anything else, see [Troubleshooting](#troubleshooting).
 
 ### Knob page
 
 | Row | What it does |
 | --- | --- |
-| `plays` | The norns parameter you control by turning this knob |
+| `plays` | The parameter you control by turning this knob. The script's own come first, then norns' levels, reverb, compressor and clock. |
 | `follows` | What moves this knob for you |
-| `low`, `high` | How far following can move the knob. Set `low` above `high` to reverse it. |
+| `amount` | How far following moves the knob, either side of the middle. 100% is the whole range, 0% keeps it still, and below zero it moves the other way. |
 | `smooth` | 0 is instant. Higher values glide, rising faster than they fall. |
 
-The bar at the top shows the knob's position live.
+The bar at the top shows the knob's position live. In arc mode only `plays` is shown.
 
 ## Follow targets
 
@@ -129,7 +143,10 @@ The bar at the top shows the knob's position live.
 | `beat` | A pulse on every beat of the norns clock |
 | `bar sweep` | A slow rise and fall over four beats |
 | `tempo` | The tempo itself, from 60 to 180 bpm. Still unless the tempo changes. |
-| any parameter | Any number, option or control in the script's PARAMETERS menu |
+| any script parameter | Any number, option or control the script adds to the PARAMETERS menu. It moves when the parameter changes, for example when you edit it, or from an LFO or a MIDI controller. |
+| reverb, compressor | norns' own effect settings, at the end of the list |
+
+norns' `input`, `engine` and `output` levels aren't listed, because they're volume controls and not the sound. To follow the sound itself, use `level in` or `level out`.
 
 Level and pitch adjust to the range they've covered recently, so quiet music and narrow melodies still move the visuals.
 
@@ -137,37 +154,36 @@ Using other instruments: plug audio into norns and follow `level in`, or send it
 
 ## Arc mode
 
-Load the Norns Arc pattern and Patternflow behaves like a monome arc: norns scripts can read the four knobs and light the four 64-light rings. It needs no firmware beyond the Audio edition.
-
-Install the pattern (once):
-
-- In a browser, open `http://` followed by your Patternflow's IP address and `/patterns`, e.g. `http://192.XXX.X.XXX/patterns`
-- Upload `arc/norns_arc.pfm` and `arc/norns_arc.json` from this repository. Norns Arc should appear in the installed list.
+In arc mode, Patternflow behaves like a monome arc: norns scripts can read the four knobs and light the four 64-light rings. It needs no firmware beyond the Audio edition.
 
 ### Usage
 
-- On the Patternflow, hold knob 4 for a second to open the pattern list.
-- Turn it to Norns Arc, wait for the pattern to load, then hold knob 4 again to close the list.
-- On norns, load a script that supports arc (e.g. [Cheat Codes 2](https://norns.community/cheat_codes_2/)). The arc row in the mod's menu should say `played by script`.
+- On norns, load a script that supports arc (e.g. [Cheat Codes 2](https://norns.community/cheat_codes_2/)).
+- Open the mod's menu, highlight `mode` and press K3. The first time, this also installs the pattern on the Patternflow, which takes a few seconds.
+- `status` should say `played by script`.
 
-> If the script doesn't respond, check that patternflow arc is on port 1 in SYSTEM > DEVICES > ARC.
+To go back, press K3 on `mode` again. You can also choose patterns on the Patternflow itself: hold knob 4 for a second, turn it to the one you want, then hold it again. The mode follows whichever pattern is showing.
+
+> To install the pattern by hand, open `http://` followed by your Patternflow's IP address and `/patterns`, and upload both `norns_arc` files from the `arc` folder.
+
+> If the script doesn't respond, check that `patternflow arc` is on port 1 in SYSTEM > DEVICES > ARC.
 
 With a script that doesn't use an arc, each ring shows the parameter its knob plays as a dial instead. Rings with nothing to play stay dark.
 
-Rings run in reading order, so rings 1 and 2 are the top pair:
+### Ring layout
+
+Place the Patternflow with its long edge towards you and the knobs below the screen. The rings run left to right in one row. The knobs are two rows of two, so turning one lights the centre of its ring for a moment:
 
 | | Left | Right |
 | --- | --- | --- |
-| **Top** | ring 1 (knob 2) | ring 2 (knob 1) |
-| **Bottom** | ring 3 (knob 4) | ring 4 (knob 3) |
+| **Top** | ring 1 (knob 4) | ring 2 (knob 2) |
+| **Bottom** | ring 3 (knob 3) | ring 4 (knob 1) |
 
 Pressing a knob sends an arc key press. Keep presses short, because holding a knob for a second opens Patternflow's own menus.
 
 ### Example: Cheat Codes 2
 
 Rings 1 to 3 control banks A to C, and ring 4 chooses what they change: loop position, loop start, loop end, filter, level or pan. Play a pad in bank A, use ring 4 to choose the filter (the fourth light), then turn ring 1. If only two rings respond, set the arc size to 4 in the script's PARAMETERS menu. An arc speed of about 40 suits the filter and level.
-
-Choose any other pattern to go back to visuals that follow the music.
 
 ### How it differs from a real arc
 
@@ -181,7 +197,7 @@ To change the pattern, edit `arc/norns_arc/pattern.cpp` and build it with `firmw
 
 This appears in the norns SELECT menu. You don't need it to use the mod.
 
-`patternflow.lua` is a small standalone synth that shows how to use Patternflow's OSC messages in a script of your own. Set your Patternflow's IP address at the top of the file before running it. The mod needs to be switched on too, but its knob settings don't apply while this script is running.
+`patternflow.lua` is a small standalone synth that shows how to use Patternflow's OSC messages in a script of your own. It uses the address the mod has saved, so set up the mod first. The mod needs to be switched on too, but its knob settings don't apply while this script is running.
 
 ## Limits
 
@@ -194,12 +210,15 @@ This appears in the norns SELECT menu. You don't need it to use the mod.
 
 | What you see | What to try |
 | --- | --- |
-| `status: no signal` | Load a script, then press K3 on the row. Check the IP address on the Patternflow, as routers can change it. Reserving an address in your router's settings prevents that. Check that OSC is on. |
-| `visuals: turn AUD on` | Switch AUD on, on the Patternflow's NETWORK screen. |
-| `visuals: no connection` | Check that the Patternflow is running the Audio edition. |
-| `visuals: waiting` | Press K3 on the row, then check the log below. |
-| `visuals: nothing followed` | Set `follows` on at least one knob. |
-| `following`, but nothing moves | Try another pattern, or widen `low` and `high`. |
+| `status: not found` | Check that the Patternflow is on, on the same network, and has OSC on. Then press K3 to search again, or type its address in `ip`. |
+| `status: no signal, K3` | Press K3 to search. Routers can change addresses, so the Patternflow may have moved. Reserving an address in your router's settings prevents that. |
+| `status: AUD is off, K3` | Press K3 to switch it on. |
+| `status: K3 to search` | Press K3 to look for your Patternflow. |
+| `status: no visuals link` | Check that the Patternflow is running the Audio edition. |
+| `status: connected`, but nothing moves | Set `follows` on at least one knob. |
+| `status: following`, but nothing moves | Try another pattern, or raise `amount`. |
+| `status: showing params`, but the script uses an arc | Check that `patternflow arc` is on port 1 in SYSTEM > DEVICES > ARC, then reload the script. |
+| `status: failed, see log`, `install failed` or `timed out` | Press K3 to clear it and try again. The log below has the details. |
 | A row says `missing` | The script no longer has that parameter. Pick another. |
 
 The background helper's log is on norns:
@@ -212,23 +231,54 @@ If it shows a Python error such as `IndentationError`, `lib/relay.py` was damage
 
 ## How it works
 
-`lib/mod.lua` runs inside norns. It listens to levels, notes, the clock and parameters, and works out where each knob should be 25 times a second.
+The mod runs inside norns. It listens to levels, notes, the clock and parameters, and works out where each knob should be 25 times a second.
 
-In Arc mode the same four channels carry ring lights instead of knob positions, packed 16 lights to a message. The format is described in `arc/norns_arc/pattern.cpp`.
+| File | What it does |
+| --- | --- |
+| `lib/mod.lua` | Starts everything and handles Patternflow's messages |
+| `lib/listen.lua` | Everything a knob can follow |
+| `lib/visuals.lua` | Works out the knob positions |
+| `lib/arc.lua` | Arc mode |
+| `lib/link.lua` | The connection to Patternflow and the relay |
+| `lib/menu.lua` | The menu pages |
+| `lib/settings.lua` | Saved settings |
+| `lib/relay.py` | Networking norns can't do from Lua |
+
+In arc mode the same four channels carry ring lights instead of knob positions, packed 16 lights to a message. The format is described in `arc/norns_arc/pattern.cpp`.
 
 `lib/relay.py` is a small background program that uses only Python's standard library. It's there because Patternflow sends OSC to a different port from the one norns listens on, and because norns scripts can't open WebSockets.
 
 | Port | Direction | Used for |
 | --- | --- | --- |
-| UDP 9001 | norns → Patternflow | OSC connection |
+| UDP 9001 | norns → Patternflow | OSC connection. Searching sends one small message to every address on your network. |
 | UDP 9000 | Patternflow → norns | OSC knob turns, passed on to norns' port 10111 |
 | TCP 81 | norns → Patternflow | Knob positions, over WebSocket |
-| TCP 80 | norns → Patternflow | Checking whether AUD is on |
-| UDP 9002 | inside norns only | Knob positions from the mod to the relay |
+| TCP 80 | norns → Patternflow | Checking and switching AUD, installing and choosing patterns |
+| UDP 9002 | inside norns only | Knob positions and requests from the mod to the relay |
 
-## Updating from an earlier version
+### Tests
 
-If you have an older copy in `dust/code/patternflow`, delete that folder. Two copies would compete for the same connection. Your settings are kept in `dust/data/patternflow`, so they carry over.
+These run on a computer, from the repository's folder. The first needs Lua 5.3.
+
+```bash
+lua lib/test/mod_test.lua
+python3 lib/test/relay_test.py
+```
+
+## Updating
+
+If you cloned the repository, run this over SSH, then choose SYSTEM > RESTART on norns:
+
+```bash
+cd ~/dust/code/patternome
+git pull
+```
+
+### From the first version
+
+If you have an older copy in `dust/code/patternflow`, delete that folder. Two copies would compete for the same connection. Your settings are kept in `dust/data/patternflow`, so they carry over. `low` and `high` have become a single `amount`, centred on the middle of the knob, so a knob with an off-centre range will need adjusting.
+
+The Norns Arc pattern has changed, and the mod won't replace a copy that's already installed. Delete the old one from the Patternflow's `/patterns` page before you switch to arc mode, and the mod will install the new one.
 
 ## Uninstall
 

@@ -3,10 +3,10 @@
   "namespace": "NornsArc",
   "author": "norns-patternflow",
   "knobs": [
-    "Ring 2",
-    "Ring 1",
     "Ring 4",
-    "Ring 3"
+    "Ring 2",
+    "Ring 3",
+    "Ring 1"
   ],
   "slug": "norns_arc",
   "abi": 1,
@@ -14,6 +14,6 @@
   "panel_w": 128,
   "panel_h": 64,
   "module": "norns_arc.pfm",
-  "size": 5708,
+  "size": 5588,
   "opt": "-O2"
 }

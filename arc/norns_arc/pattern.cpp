@@ -1,4 +1,5 @@
-// Norns Arc - four 64-light rings, drawn by a norns like a monome arc.
+// Norns Arc - four 64-light rings in a row, drawn by a norns like a
+// monome arc.
 //
 // The lights arrive on Patternflow's four audio lanes. A lane carries a
 // float; this pattern reads each new value as a 23-bit packet instead:
@@ -13,14 +14,20 @@
 // firmware parks a lane for five seconds after its knob is turned and an
 // arc has to keep drawing while it is being played.
 //
-// Rings are numbered in reading order, held upright: top left, top right,
-// bottom left, bottom right. Light 0 is at the top, running clockwise.
+// The rings run left to right, with Patternflow's long edge towards you and
+// the knobs below the screen. The knobs are two rows of two, read in the
+// order they sit: 4, 2, 3, 1. Light 0 is at the top, running clockwise.
+//
+// Turning a knob lights the centre of its ring for a moment, to show which.
 #include "pf_module.h"
 
 namespace NornsArc {
 
 const char* NAME = "Norns Arc";
-const char* KNOB_LABELS[4] = {"Ring 2", "Ring 1", "Ring 4", "Ring 3"};
+const char* KNOB_LABELS[4] = {"Ring 4", "Ring 2", "Ring 3", "Ring 1"};
+const int RING_OF_KNOB[4] = {3, 1, 2, 0};
+const int RING_X[4] = {0, 32, 64, 96};
+constexpr int RING_Y = 16;
 
 constexpr int CELL = 32;
 constexpr int LIGHTS = 64;
@@ -28,10 +35,6 @@ constexpr int LIVE_AT = 12;             // good packets before trusting them
 constexpr uint32_t LOST_AFTER_MS = 1500;
 constexpr uint8_t NONE = 255;
 constexpr uint8_t CENTRE = 254;
-
-const int RING_OF_KNOB[4] = {1, 0, 3, 2};  // K1 is the top RIGHT knob
-const int RING_X[4] = {0, 32, 0, 32};
-const int RING_Y[4] = {8, 8, 88, 88};
 
 uint8_t lightAt[CELL * CELL];           // which light a pixel belongs to
 uint8_t target[4][LIGHTS];
@@ -41,6 +44,7 @@ int trust = 0;
 uint32_t lastGoodMs = 0;
 int dial[4] = {0, 0, 0, 0};             // where the knobs are, without norns
 bool held[4];
+float touched[4];                       // fades from 1 after a turn
 
 void setup() {
   for (int y = 0; y < CELL; y++) {
@@ -98,6 +102,9 @@ void update(float dt, const InputFrame& input) {
       dial[RING_OF_KNOB[i]] += input.knobDeltas[i];
     }
     held[RING_OF_KNOB[i]] = input.btnHeld[i];
+    float& t = touched[RING_OF_KNOB[i]];
+    t = input.knobDeltas[i] != 0 && !input.knobAudioActive[i] ? 1.0f : t - dt * 2.0f;
+    if (t < 0.0f) t = 0.0f;
   }
   if ((uint32_t)(input.now - lastGoodMs) > LOST_AFTER_MS) trust = 0;
 
@@ -117,7 +124,6 @@ void update(float dt, const InputFrame& input) {
 
 void draw() {
   PFCanvas::clear();
-  PFCanvas::setFrame(64, 128);
   for (int ring = 0; ring < 4; ring++) {
     for (int y = 0; y < CELL; y++) {
       for (int x = 0; x < CELL; x++) {
@@ -125,12 +131,12 @@ void draw() {
         if (light == NONE) continue;
         float level;
         if (light == CENTRE) {
-          if (!held[ring]) continue;
-          level = 0.5f;
+          level = held[ring] ? 0.5f : 0.25f * touched[ring];
+          if (level <= 0.0f) continue;
         } else {
           level = 0.05f + 0.95f * shown[ring][light] / 15.0f;
         }
-        PFCanvas::setPixel(RING_X[ring] + x, RING_Y[ring] + y,
+        PFCanvas::setPixel(RING_X[ring] + x, RING_Y + y,
                            (uint8_t)(255.0f * level),
                            (uint8_t)(196.0f * level),
                            (uint8_t)(128.0f * level));

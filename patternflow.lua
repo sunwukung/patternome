@@ -13,8 +13,14 @@
 
 engine.name = "PolyPerc"
 
--- EDIT THIS: hold Patternflow knob 2 to see its IP
-local PF_IP = "192.168.1.50"
+-- Uses the address saved by the mod. To use this script with
+-- another one, type it here: "192.168.1.50"
+local PF_IP = nil
+if PF_IP == nil then
+  local file = _path.data .. "patternflow/mod.data"
+  local saved = util.file_exists(file) and tab.load(file)
+  PF_IP = saved and saved.ip or ""
+end
 local PF_PORT = 9001 -- port Patternflow listens on
 
 local SCALE = {0, 3, 5, 7, 10}
@@ -25,6 +31,7 @@ local step = 0
 local redraw_metro
 
 local function pf_send(path, args)
+  if PF_IP == "" then return end
   osc.send({PF_IP, PF_PORT}, "/patternflow/" .. path, args)
 end
 
@@ -103,7 +110,8 @@ function redraw()
   screen.clear()
   screen.level(15)
   screen.move(0, 10)
-  screen.text(connected() and "connected" or "no signal: check IP, K2")
+  screen.text(connected() and "connected"
+    or PF_IP == "" and "set up the mod first" or "no signal: check IP, K2")
   screen.level(5)
   screen.move(0, 22)
   screen.text("pattern: " .. pattern_name)
