@@ -172,12 +172,14 @@ With a script that doesn't use an arc, each ring shows the parameter its knob pl
 
 ### Ring layout
 
-Place the Patternflow with its long edge towards you and the knobs below the screen. The rings run left to right in one row. The knobs are two rows of two, so turning one lights the centre of its ring for a moment:
+Place the Patternflow with its long edge towards you and the knobs below the screen. The four rings are in a single row, left to right:
 
-| | Left | Right |
-| --- | --- | --- |
-| **Top** | ring 1 (knob 4) | ring 2 (knob 2) |
-| **Bottom** | ring 3 (knob 3) | ring 4 (knob 1) |
+| | Ring 1 | Ring 2 | Ring 3 | Ring 4 |
+| --- | --- | --- | --- | --- |
+| **Turned by** | top left knob | top right knob | bottom left knob | bottom right knob |
+| **Patternflow's number for it** | knob 4 | knob 2 | knob 3 | knob 1 |
+
+The knobs are in a two-by-two block, so they don't line up with the rings. Turning a knob lights the centre of its ring for a moment, to show which one it is.
 
 Pressing a knob sends an arc key press. Keep presses short, because holding a knob for a second opens Patternflow's own menus.
 
