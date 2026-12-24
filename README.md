@@ -6,10 +6,11 @@ A norns mod that connects a Patternflow LED synthesizer to whatever script you'r
 
 > Photosensitivity warning: Patternflow shows rapidly changing light, and following notes or beats can make it flash in time with the music. This may trigger seizures in people with photosensitive epilepsy.
 
-It has two modes, and you switch between them from the mod's menu:
+It has three modes, and you switch between them from the mod's menu:
 
 - **Visuals:** the pattern moves with your music. Each of the four knobs can follow something, such as notes, loudness, the beat or a filter cutoff. It can also play a parameter of the script when you turn it.
 - **Arc:** Patternflow becomes a four-ring, arc-style controller for norns scripts that support one. See [Arc mode](#arc-mode).
+- **Spectrum:** Patternflow shows the frequencies in whatever norns is playing. See [Spectrum mode](#spectrum-mode).
 
 In visuals mode, turn a knob and it stops following for five seconds, then the music takes over again. Settings are saved separately for each script.
 
@@ -101,12 +102,12 @@ Only the rows for the current mode are shown.
 
 | Row | Mode | What it does |
 | --- | --- | --- |
-| `status` | both | What's happening, and what to do next. K3 does it. |
-| `mode` | both | `visuals` or `arc`. K3 switches, and changes the pattern to match. |
-| `knob 1`–`4` | both | What each knob plays / follows. K3 opens it. Hidden in arc mode while the script is using the arc. |
-| `speed` | both | How far each click moves continuous parameters such as cutoff, from x1 to x10. Hidden along with the knobs. |
+| `status` | all | What's happening, and what to do next. K3 does it. |
+| `mode` | all | `visuals`, `arc` or `spectrum`. K3 moves to the next one, and changes the pattern to match. |
+| `knob 1`–`4` | all | What each knob plays, and in visuals mode what it follows. K3 opens it. Hidden in arc mode while the script is using the arc. |
+| `speed` | all | How far each click moves continuous parameters such as cutoff, from x1 to x10. Hidden along with the knobs. |
 | `arc speed` | arc | How far each click turns an arc ring, from 1 to 64. 43 matches a real turn. |
-| `ip` | both | Patternflow's address. K3 types it by hand. |
+| `ip` | all | Patternflow's address. K3 types it by hand. |
 
 ### Status messages
 
@@ -116,7 +117,8 @@ Only the rows for the current mode are shown.
 | `connected` | Visuals mode: connected, but no knob is following anything |
 | `played by script` | Arc mode: the script is using the arc |
 | `showing params` | Arc mode: the script doesn't use an arc, so the rings show what each knob plays |
-| `searching...`, `switching...`, `AUD on...` | Busy. Wait a few seconds. |
+| `listening` | Spectrum mode: the analyser is running |
+| `searching...`, `switching...`, `AUD on...`, `starting...`, `building...` | Busy. Wait a few seconds. |
 | `no script` | Load a script first |
 
 For anything else, see [Troubleshooting](#troubleshooting).
@@ -130,7 +132,7 @@ For anything else, see [Troubleshooting](#troubleshooting).
 | `amount` | How far following moves the knob, either side of the middle. 100% is the whole range, 0% keeps it still, and below zero it moves the other way. |
 | `smooth` | 0 is instant. Higher values glide, rising faster than they fall. |
 
-The bar at the top shows the knob's position live. In arc mode only `plays` is shown.
+The bar at the top shows the knob's position live. In arc and spectrum modes only `plays` is shown.
 
 ## Follow targets
 
@@ -154,6 +156,8 @@ Using other instruments: plug audio into norns and follow `level in`, or send it
 
 ## Arc mode
 
+![Arc mode: four rings in a row on the Patternflow, each with a small knob map below it, connected to a norns and a grid](assets/arc.png)
+
 In arc mode, Patternflow behaves like a monome arc: norns scripts can read the four knobs and light the four 64-light rings. It needs no firmware beyond the Audio edition.
 
 ### Usage
@@ -162,7 +166,7 @@ In arc mode, Patternflow behaves like a monome arc: norns scripts can read the f
 - Open the mod's menu, highlight `mode` and press K3. The first time, this also installs the pattern on the Patternflow, which takes a few seconds.
 - `status` should say `played by script`.
 
-To go back, press K3 on `mode` again. You can also choose patterns on the Patternflow itself: hold knob 4 for a second, turn it to the one you want, then hold it again. The mode follows whichever pattern is showing.
+To go back to visuals, press K3 on `mode` until it says `visuals`. You can also choose patterns on the Patternflow itself: hold knob 4 for a second, turn it to the one you want, then hold it again. The mode follows whichever pattern is showing.
 
 > To install the pattern by hand, open `http://` followed by your Patternflow's IP address and `/patterns`, and upload both `norns_arc` files from the `arc` folder.
 
@@ -179,7 +183,7 @@ Place the Patternflow with its long edge towards you and the knobs below the scr
 | **Turned by** | top left knob | top right knob | bottom left knob | bottom right knob |
 | **Patternflow's number for it** | knob 4 | knob 2 | knob 3 | knob 1 |
 
-The knobs are in a two-by-two block, so they don't line up with the rings. Turning a knob lights the centre of its ring for a moment, to show which one it is.
+The knobs are in a two-by-two block, so they don't line up with the rings. The small map under each ring shows the four knobs, with the one that turns it lit. Turning a knob also brightens its dot and lights the centre of its ring for a moment.
 
 Pressing a knob sends an arc key press. Keep presses short, because holding a knob for a second opens Patternflow's own menus.
 
@@ -194,6 +198,31 @@ The knobs click, at 24 steps a turn, and the mod smooths each click into several
 ### Changing the pattern
 
 To change the pattern, edit `arc/norns_arc/pattern.cpp` and build it with `firmware/toolchain/build_module.py` from the Patternflow repository.
+
+## Spectrum mode
+
+![Spectrum mode: coloured frequency bars on the Patternflow, connected to a norns and a grid](assets/spectrum.png)
+
+Patternflow shows 16 bars, from 40 Hz on the left to 16 kHz on the right, of whatever norns is sending to its outputs. It works with any script, including ones that play samples.
+
+### Usage
+
+- Place the Patternflow with its long edge towards you and the knobs below the screen.
+- Open the mod's menu, highlight `mode` and press K3 until it says `spectrum`. The first time, this installs the Norns Spectrum pattern on the Patternflow and builds the analyser on norns, which takes a few seconds.
+- `status` should say `listening`. Play something.
+
+The scale adjusts to how loud the music is, so quiet music still fills the screen.
+
+| Knob | Turn | Press |
+| --- | --- | --- |
+| Top left (knob 4) | height of the bars | reset |
+| Top right (knob 2) | how fast the bars fall | reset |
+| Bottom left (knob 3) | style: bars, blocks or mirrored | reset |
+| Bottom right (knob 1) | colour | reset |
+
+If a knob also `plays` a parameter, turning it changes both.
+
+> To install the pattern by hand, open `http://` followed by your Patternflow's IP address and `/patterns`, and upload both `norns_spectrum` files from the `spectrum` folder.
 
 ## The example script
 
@@ -219,6 +248,9 @@ This appears in the norns SELECT menu. You don't need it to use the mod.
 | `status: no visuals link` | Check that the Patternflow is running the Audio edition. |
 | `status: connected`, but nothing moves | Set `follows` on at least one knob. |
 | `status: following`, but nothing moves | Try another pattern, or raise `amount`. |
+| `status: build failed` | The analyser needs `gcc` and the JACK headers on norns. Run `cat /tmp/patternflow-spectrum.log` on norns for the details. |
+| `status: can't reach JACK`, `can't hear norns` or `audio stopped` | The analyser lost norns' audio. Press K3 to try again, or restart norns. |
+| Clicks in the sound in spectrum mode | The analyser is competing with a busy script. Switch to another mode, which stops it completely. |
 | `status: showing params`, but the script uses an arc | Check that `patternflow arc` is on port 1 in SYSTEM > DEVICES > ARC, then reload the script. |
 | `status: failed, see log`, `install failed` or `timed out` | Press K3 to clear it and try again. The log below has the details. |
 | A row says `missing` | The script no longer has that parameter. Pick another. |
@@ -241,12 +273,15 @@ The mod runs inside norns. It listens to levels, notes, the clock and parameters
 | `lib/listen.lua` | Everything a knob can follow |
 | `lib/visuals.lua` | Works out the knob positions |
 | `lib/arc.lua` | Arc mode |
+| `lib/spectrum.lua` | Spectrum mode: starts and stops the analyser |
+| `lib/spectrum.c` | The analyser. It only listens to the audio. |
+| `lib/spectrum.sh` | Builds the analyser when it's new or has changed, and keeps it in `dust/data/patternflow` |
 | `lib/link.lua` | The connection to Patternflow and the relay |
 | `lib/menu.lua` | The menu pages |
 | `lib/settings.lua` | Saved settings |
 | `lib/relay.py` | Networking norns can't do from Lua |
 
-In arc mode the same four channels carry ring lights instead of knob positions, packed 16 lights to a message. The format is described in `arc/norns_arc/pattern.cpp`.
+In arc mode the same four channels carry ring lights instead of knob positions, packed 16 lights to a message. The format is described in `arc/norns_arc/pattern.cpp`. Spectrum mode packs its bars the same way, as described in `spectrum/norns_spectrum/pattern.cpp`.
 
 `lib/relay.py` is a small background program that uses only Python's standard library. It's there because Patternflow sends OSC to a different port from the one norns listens on, and because norns scripts can't open WebSockets.
 
@@ -256,7 +291,7 @@ In arc mode the same four channels carry ring lights instead of knob positions, 
 | UDP 9000 | Patternflow → norns | OSC knob turns, passed on to norns' port 10111 |
 | TCP 81 | norns → Patternflow | Knob positions, over WebSocket |
 | TCP 80 | norns → Patternflow | Checking and switching AUD, installing and choosing patterns |
-| UDP 9002 | inside norns only | Knob positions and requests from the mod to the relay |
+| UDP 9002 | inside norns only | Knob positions, bars and requests, from the mod and the analyser to the relay |
 
 ### Tests
 

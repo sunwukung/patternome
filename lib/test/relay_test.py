@@ -54,7 +54,7 @@ class Panel(http.server.BaseHTTPRequestHandler):
         if p.refuse:
             return self.answer({"ok": False}, 400)
         if name.endswith(".pfm"):
-            p.patterns.append(("Norns Arc", name[:-4]))
+            p.patterns.append((name[:-4], name[:-4]))
         self.answer({"ok": True})
 
 
@@ -107,16 +107,23 @@ class RelayTest(unittest.TestCase):
             self.assertEqual(self.heard()[1], [""])
         self.assertEqual(self.panel.order,
                          [("norns_arc.json", "0"), ("norns_arc.pfm", "1")])
-        with open(os.path.join(relay.ARC_DIR, "norns_arc.pfm"), "rb") as f:
+        with open(os.path.join(relay.ROOT, "arc", "norns_arc.pfm"), "rb") as f:
             self.assertEqual(self.panel.files["norns_arc.pfm"], f.read())
         self.assertEqual(self.panel.selected, ["index=2", "index=2"])
         self.assertFalse(self.state["paused"])
 
-    def test_bundled_pattern_is_whole(self):
-        path = os.path.join(relay.ARC_DIR, "norns_arc")
-        with open(path + ".json") as f:
-            size = json.load(f)["size"]
-        self.assertEqual(os.path.getsize(path + ".pfm"), size)
+    def test_each_pattern_installs_separately(self):
+        for slug in ("norns_arc", "norns_spectrum"):
+            self.jobs.put(("/show", [self.ip, slug, slug]))
+            self.assertEqual(self.heard()[1], [""])
+        self.assertEqual(self.panel.selected, ["index=2", "index=3"])
+
+    def test_bundled_patterns_are_whole(self):
+        for slug, folder in relay.FOLDERS.items():
+            path = os.path.join(relay.ROOT, folder, slug)
+            with open(path + ".json") as f:
+                size = json.load(f)["size"]
+            self.assertEqual(os.path.getsize(path + ".pfm"), size)
 
     def test_show_visual_or_next(self):
         self.jobs.put(("/show", [self.ip, "Wave", "-"]))

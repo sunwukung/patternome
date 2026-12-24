@@ -7,6 +7,7 @@ local listen = require(here .. "listen")
 local link = require(here .. "link")
 local visuals = require(here .. "visuals")
 local arc_mode = require(here .. "arc")
+local spectrum = require(here .. "spectrum")
 local cfg = settings.cfg
 
 local M = {open = nil} -- open: the knob whose page is showing
@@ -17,6 +18,10 @@ local picking, pick, list = nil, 1, {}
 function M.refresh()
   if picking then return end
   if norns.menu.status() and _menu.page == page_name then _menu.redraw() end
+end
+
+local function mode()
+  return arc_mode.on() and "arc" or spectrum.on() and "spectrum" or "visuals"
 end
 
 ---------------------------------------------------------------- main page
@@ -34,6 +39,7 @@ local function status_text()
   if arc_mode.on() then
     return arc_mode.used() and "played by script" or "showing params"
   end
+  if spectrum.on() then return spectrum.state() end
   return visuals.follows_any() and "following" or "connected"
 end
 
@@ -52,10 +58,13 @@ end
 
 local function mode_act()
   if link.busy() or not link.connected() then return end
-  if arc_mode.on() then
-    link.show_pattern(cfg.visual or "-")
-  else
+  local now = mode()
+  if now == "visuals" then
     link.show_pattern(arc_mode.NAME, arc_mode.SLUG)
+  elseif now == "arc" then
+    link.show_pattern(spectrum.NAME, spectrum.SLUG)
+  else
+    link.show_pattern(cfg.visual or "-")
   end
 end
 
@@ -73,8 +82,7 @@ end
 local ROWS = {
   status = {label = "status", text = status_text, act = status_act},
   mode = {
-    label = "mode", act = mode_act,
-    text = function() return arc_mode.on() and "arc" or "visuals" end,
+    label = "mode", act = mode_act, text = mode,
   },
   speed = {
     label = "speed",
@@ -99,7 +107,7 @@ for n = 1, 4 do
       local k = settings.knob(n)
       local p = listen.find_param(k.play)
       local plays = p and listen.label(p) or (k.play and "missing" or "-")
-      if arc_mode.on() then return plays end
+      if mode() ~= "visuals" then return plays end
       return plays .. " / " .. listen.source_name(k.follow)
     end,
   }
@@ -127,7 +135,7 @@ local function sub_rows()
   local k = settings.knob(M.open)
   local p = listen.find_param(k.play)
   local rows = {{"plays", p and listen.label(p) or (k.play and "missing" or "-"), "play"}}
-  if not arc_mode.on() then
+  if mode() == "visuals" then
     rows[2] = {"follows", listen.source_name(k.follow), "follow"}
     rows[3] = {"amount", k.amount .. "%"}
     rows[4] = {"smooth", tostring(k.smooth)}
@@ -246,7 +254,7 @@ function m.redraw()
     sub = math.min(sub, #rows)
     count, pos = #rows, sub
     get = function(i) return rows[i][1], rows[i][2] end
-    if visuals.position[M.open] and not arc_mode.on() then
+    if visuals.position[M.open] and mode() == "visuals" then
       draw_position(visuals.position[M.open])
     end
   else

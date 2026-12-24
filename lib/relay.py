@@ -26,7 +26,8 @@ import urllib.request
 NORNS = ("127.0.0.1", 10111)
 WS_PORT = 81
 PF_PORT = 9001
-ARC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "arc")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+FOLDERS = {"norns_arc": "arc", "norns_spectrum": "spectrum"}  # our patterns
 MAX_UNSENT = 200  # bytes, about four frames: drop rather than fall behind
 
 
@@ -211,7 +212,7 @@ def install(ip, slug):
     print("installing", slug, flush=True)
     for ext, last in (("json", "0"), ("pfm", "1")):
         name = "%s.%s" % (slug, ext)
-        with open(os.path.join(ARC_DIR, name), "rb") as f:
+        with open(os.path.join(ROOT, FOLDERS[slug], name), "rb") as f:
             http(ip, "/api/patterns", "PUT", f.read(), {
                 "Content-Type": "application/octet-stream",
                 "X-PF-Name": name, "X-PF-Last": last}, timeout=20)

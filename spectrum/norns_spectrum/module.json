@@ -1,0 +1,6 @@
+{
+  "name": "Norns Spectrum",
+  "namespace": "NornsSpectrum",
+  "author": "norns-patternflow",
+  "knobs": ["Colour", "Fall", "Style", "Height"]
+}

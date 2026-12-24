@@ -223,9 +223,51 @@ for i = 0, 255 do
 end
 check("all 256 lights arrive", wrong, 0)
 
+-- spectrum, with its two files kept in memory
+local files = {}
+io.open = function(name, how)
+  if how == "r" and not files[name] then return nil end
+  return {
+    write = function(_, text) files[name] = text end,
+    read = function() return files[name] end, close = function() end,
+  }
+end
+os.remove = function(name) files[name] = nil end
+local FLAG, STATE = "/tmp/patternflow-spectrum.on", "/tmp/patternflow-spectrum.state"
+local function launches()
+  local n = 0
+  for _, s in ipairs(sent) do
+    if s[1] == "cmd" and s[2]:match("lib/spectrum%.sh") then n = n + 1 end
+  end
+  return n
+end
+page.key(3, 1)
+check("arc leads to spectrum", last("/show")[3], "norns_spectrum")
+from_pf("done", "")
+from_pf("pattern/name", "Norns Spectrum")
+check("analyser gets the address", files[FLAG], "10.0.0.7")
+check("analyser is started", launches(), 1)
+check("says it is starting", shows("starting..."), true)
+check("shows the mode", shows("spectrum"), true)
+from_pf("pattern/name", "Norns Spectrum")
+check("hearing the name again doesn't restart it", launches(), 1)
+files[STATE] = "listening"
+check("says it is listening", shows("listening"), true)
+files[STATE] = "build failed"
+check("says if it failed", shows("build failed"), true)
+from_pf("pattern/name", "Norns Spectrum")
+check("and then tries again", launches(), 2)
+params.moved = 0
+from_pf("knob/1/delta", 1)
+check("knobs still play parameters", params.moved, 3)
+check("spectrum isn't remembered as a visual", settings.cfg.visual, "Wave Saw")
+
 -- back to visuals
 page.key(3, 1)
 check("returns to the last visual", last("/show")[2], "Wave Saw")
+
+from_pf("pattern/name", "Wave Saw")
+check("analyser is told to stop", files[FLAG], nil)
 
 -- the bundled script handles its own messages
 norns.state.script = "/code/patternome/patternflow.lua"

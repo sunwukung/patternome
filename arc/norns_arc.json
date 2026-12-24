@@ -14,6 +14,6 @@
   "panel_w": 128,
   "panel_h": 64,
   "module": "norns_arc.pfm",
-  "size": 5588,
+  "size": 8864,
   "opt": "-O2"
 }

@@ -1,0 +1,19 @@
+{
+  "name": "Norns Spectrum",
+  "namespace": "NornsSpectrum",
+  "author": "norns-patternflow",
+  "knobs": [
+    "Colour",
+    "Fall",
+    "Style",
+    "Height"
+  ],
+  "slug": "norns_spectrum",
+  "abi": 1,
+  "absoluteReady": false,
+  "panel_w": 128,
+  "panel_h": 64,
+  "module": "norns_spectrum.pfm",
+  "size": 7332,
+  "opt": "-O2"
+}

@@ -1,8 +1,9 @@
 -- patternflow mod
 -- Ties a Patternflow LED synth to whatever norns script is running.
--- It has two modes, and the pattern showing on Patternflow decides which:
+-- It has three modes, and the pattern showing on Patternflow decides which:
 --   visuals  knobs play the script's parameters, and follow the music
 --   arc      with our arc pattern, Patternflow is a monome arc
+--   spectrum with our spectrum pattern, it shows what norns is playing
 -- Settings are saved per script. Turn a knob by hand and it stops
 -- following for five seconds.
 --
@@ -21,6 +22,7 @@ local listen = require(LIB .. "listen")
 local link = require(LIB .. "link")
 local visuals = require(LIB .. "visuals")
 local arc_mode = require(LIB .. "arc")
+local spectrum = require(LIB .. "spectrum")
 local menu = require(LIB .. "menu")
 local cfg = settings.cfg
 
@@ -36,9 +38,10 @@ local function pattern_changed(name)
   arc_mode.reset()
   if arc_mode.on() then
     arc_mode.add_device()
-  else
+  elseif not spectrum.on() then
     cfg.visual = name
   end
+  spectrum.update()
 end
 
 local function knob_turned(n, clicks)
@@ -111,10 +114,16 @@ end
 settings.load()
 install()
 
-mod.hook.register("system_post_startup", "patternflow", link.start_relay)
+mod.hook.register("system_post_startup", "patternflow", function()
+  spectrum.stop()
+  link.start_relay()
+end)
 
 mod.hook.register("script_post_init", "patternflow", function()
-  if own_script() then return end
+  if own_script() then
+    spectrum.stop() -- we won't hear about the pattern changing
+    return
+  end
   listen.reset()
   visuals.reset()
   arc_mode.reset()
@@ -124,7 +133,7 @@ mod.hook.register("script_post_init", "patternflow", function()
     if not link.connected() then link.send("ping") end
   end)
   every(visuals.RATE, function(tick)
-    if not arc_mode.on() then visuals.update() end
+    if not arc_mode.on() and not spectrum.on() then visuals.update() end
     if menu.open and tick % 3 == 0 then menu.refresh() end
   end)
   every(arc_mode.RATE, arc_mode.update)
